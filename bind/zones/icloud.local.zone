@@ -1,0 +1,33 @@
+$ORIGIN icloud.local.
+$TTL 2h
+
+@       SOA   ns1 hostmaster (
+                  2025111701
+                  8h
+                  30m
+                  1w
+                  1h)
+        NS    ns1
+
+;
+; Replace the IP 192.168.100.44 for your own local machine IP
+;
+;
+@       A     192.168.100.44
+
+ns1     A     192.168.100.44
+
+;
+; Websites Domain Name
+;
+site1   A     192.168.100.44
+site2   A     192.168.100.44
+site3   A     192.168.100.44
+
+
+;
+; Canonical Names for Websites
+;
+www.site1   CNAME   site1
+www.site2   CNAME   site2
+www.site3   CNAME   site3

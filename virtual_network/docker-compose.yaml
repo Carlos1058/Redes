@@ -1,0 +1,137 @@
+
+services:
+  # --- FTP SERVER ---
+  ftp_server:
+    image: stilliard/pure-ftpd
+    container_name: ftp_server
+    environment:
+      FTP_USER_NAME: testuser
+      FTP_USER_PASS: testpass
+      FTP_USER_HOME: /home/testuser
+      PUBLICHOST: 127.0.0.1
+      PASV_MIN_PORT: 30000
+      PASV_MAX_PORT: 30009
+    ports:
+      - "21:21"
+      - "30000-30009:30000-30009"
+    volumes:
+      - ftp_data:/home/testuser/data
+    networks:
+      my_isolated_net:
+        ipv4_address: 10.0.0.2
+
+  # --- SMTP SERVER ---
+  smtp_server:
+    # image: namshi/smtp 
+    container_name: smtp_server
+    build: .
+    networks:
+      my_isolated_net:
+        ipv4_address: 10.0.0.3
+
+  # --- CLIENT 1 ---
+  client-1:
+    image: alpine/git
+    user: root
+    entrypoint: /bin/sh
+    container_name: "client-1"
+    command: >
+      -c "
+      apk update && apk add openssh lftp busybox-extras net-tools &&
+      ssh-keygen -A &&
+      echo 'root:root' | chpasswd &&
+      sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/g' /etc/ssh/sshd_config &&
+      sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/g' /etc/ssh/sshd_config &&
+      
+      /usr/sbin/sshd -D
+      "
+    networks:
+      my_isolated_net:
+        ipv4_address: 10.0.0.4
+    
+  # --- CLIENT 2 ---
+  client-2:
+    image: alpine/git
+    user: root
+    entrypoint: /bin/sh
+    container_name: "client-2"
+    command: >
+      -c "
+      apk update && apk add openssh lftp busybox-extras net-tools &&
+      ssh-keygen -A &&
+      echo 'root:root' | chpasswd &&
+      sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/g' /etc/ssh/sshd_config &&
+      sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/g' /etc/ssh/sshd_config &&
+      
+      /usr/sbin/sshd -D
+      "
+    networks:
+      my_isolated_net:
+        ipv4_address: 10.0.0.5
+        mac_address: 02:42:ac:14:00:ff
+      
+    
+    
+  # --- WEB CLIENTS --  
+  web_client-1:
+    image: alpine/curl
+    container_name: "web_client-1"
+    entrypoint: /bin/sh
+    command: -c "apk update & sleep infinity"
+    networks:
+      my_isolated_net:
+          ipv4_address: 10.0.0.6
+  
+  web_client-2:
+    image: alpine/curl
+    container_name: "web_client-2"
+    entrypoint: /bin/sh
+    command: -c "apk update & sleep infinity"
+    networks:
+      my_isolated_net:
+        ipv4_address: 10.0.0.7
+
+  # --- SSH CLIENT ---
+  ssh_client:
+    image: alpine/git
+    entrypoint: /bin/sh
+    container_name: "ssh_client"
+    command: -c "apk update && apk add openssh && sleep infinity"
+    networks:
+      my_isolated_net:
+        ipv4_address: 10.0.0.8
+  
+  # --- EXTRA CLIENT ---
+  client-3:
+    image: alpine/git
+    user: root
+    entrypoint: /bin/sh
+    container_name: "client-3"
+    command: >
+      -c "
+      apk update && apk add openssh lftp busybox-extras curl net-tools &&
+      ssh-keygen -A &&
+      echo 'root:root' | chpasswd &&
+      sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/g' /etc/ssh/sshd_config &&
+      sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/g' /etc/ssh/sshd_config &&
+      
+      /usr/sbin/sshd -D
+      "
+    networks:
+      my_isolated_net:
+        ipv4_address: 10.0.0.50
+
+volumes:
+  ftp_data:
+
+networks:
+  my_isolated_net:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: "10.0.0.0/16"
+
+  redes_public_services_net:
+    external: true
+      
